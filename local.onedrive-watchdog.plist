@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  OneDrive watchdog — relaunches OneDrive.app when it dies (every 60s).
+
+  WATCHDOG_PATH is rewritten by install.sh. If you install by hand, replace both
+  WATCHDOG_PATH and HOME_PLACEHOLDER with real absolute paths — launchd does not
+  expand ~ or $HOME in these values.
+
+  The steady-state tick is one `pgrep -x OneDrive` and an exit, so a 60s interval
+  is effectively free. RunAtLoad is TRUE so a reboot or a reinstall heals a
+  currently-dead OneDrive immediately instead of waiting out the first interval.
+
+  Must run in the GUI session (`launchctl bootstrap gui/$(id -u)`) — `open -a`
+  has nowhere to launch an app otherwise.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>local.onedrive-watchdog</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>WATCHDOG_PATH</string>
+    </array>
+
+    <key>StartInterval</key>
+    <integer>60</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <!-- Background service: never steal CPU or I/O from foreground work. -->
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>LowPriorityIO</key>
+    <true/>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>HOME</key>
+        <string>HOME_PLACEHOLDER</string>
+        <!-- Optional: your own alert command, receives the message as $1.
+        <key>ONEDRIVE_WATCHDOG_ALERT_CMD</key>
+        <string>/usr/local/bin/my-alert-script</string>
+        -->
+    </dict>
+
+    <!-- The script keeps its own timestamped log here; launchd's own stderr
+         (a bad path, a syntax error) lands in the same file on purpose. -->
+    <key>StandardOutPath</key>
+    <string>HOME_PLACEHOLDER/Library/Logs/onedrive-watchdog.log</string>
+    <key>StandardErrorPath</key>
+    <string>HOME_PLACEHOLDER/Library/Logs/onedrive-watchdog.log</string>
+</dict>
+</plist>
